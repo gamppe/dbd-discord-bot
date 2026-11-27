@@ -92,8 +92,10 @@ def render(desc, tunables):
 
     text = re.sub(r"\{Tunable\.([^}]+)\}", sub, desc)
     text = re.sub(r"<br\s*/?>", "\n", text)
-    text = re.sub(r"<li[^>]*>", "- ", text)
     text = re.sub(r"</li>|</?ul[^>]*>", "\n", text)
+    # <ul> 없이 <li>가 문장 바로 뒤에 오는 설명도 있어서, 목록 항목은 항상 새 줄에서 시작하게 한다.
+    text = re.sub(r"(?<!\n)<li[^>]*>", "\n- ", text)
+    text = re.sub(r"<li[^>]*>", "- ", text)
     text = re.sub(r"<[^>]+>", "", text)
     text = html.unescape(text)
     text = re.sub(r"[ \t]+\n", "\n", text)
@@ -158,11 +160,10 @@ def main():
     print(f"게임 버전 {version} / 퍽 {len(perks_en)}개 (ko {len(perks_ko)}개)")
 
     wiki_urls = fetch_wiki_image_urls(perks_en)
-    # 자동 매칭에 실패한 퍽(특수 따옴표 등)은 image_overrides.json의 URL을 쓴다.
+    # 자동 매칭에 실패했거나(특수 따옴표 등) 잘못 연결되는 퍽은 image_overrides.json의 URL이 우선한다.
     img_file = HERE / "image_overrides.json"
     if img_file.exists():
-        for pid, url in json.loads(img_file.read_text(encoding="utf-8")).items():
-            wiki_urls.setdefault(pid, url)
+        wiki_urls.update(json.loads(img_file.read_text(encoding="utf-8")))
 
     renames_file = HERE / "perk_renames.json"
     renames = json.loads(renames_file.read_text(encoding="utf-8")) if renames_file.exists() else {}
